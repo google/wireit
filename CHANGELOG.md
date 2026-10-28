@@ -16,6 +16,11 @@ Versioning](https://semver.org/spec/v2.0.0.html).
   resolves the package. See
   [#1315](https://github.com/google/wireit/issues/1315).
 
+### Fixed
+
+- The error for an invalid `WIREIT_LOGGER` value now lists `quiet-ci` among
+  the valid values.
+
 ## [0.15.0] - 2026-10-23
 
 ### Added
