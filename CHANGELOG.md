@@ -8,6 +8,11 @@ Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+### Fixed
+
+- `service.readyWhen.lineMatches` now matches lines that end in `\r\n`, so
+  patterns anchored with `$` work for services that print Windows line endings.
+
 ### Changed
 
 - The fingerprint now additionally includes the `name`, `main`, `type`,
