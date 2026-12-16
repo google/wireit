@@ -41,8 +41,15 @@ npm run build
 
 ```sh
 npm test
-npm test watch
 ```
+
+To watch for file changes in a POSIX shell, run:
+
+```sh
+WIREIT_WATCH=true npm test
+```
+
+See [Watch mode](README.md#watch-mode) for PowerShell instructions.
 
 ### Testing environment variables
 

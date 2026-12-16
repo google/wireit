@@ -458,11 +458,15 @@ set the `wireit.<script>.clean` property to one of these values:
 In _watch_ mode, Wireit monitors all `files` of a script, and all `files` of its
 transitive dependencies, and when there is a change, it re-runs only the
 affected scripts. To enable watch mode, first ensure that the
-[`files`](#input-and-output-files) array is defined, and then run:
+[`files`](#input-and-output-files) array is defined. In a POSIX shell, run:
 
 ```sh
 WIREIT_WATCH=true npm run <script>
 ```
+
+In PowerShell, run `$env:WIREIT_WATCH = 'true'` before running your npm
+command. To turn off watch mode for later commands in the same session, run
+`Remove-Item Env:WIREIT_WATCH`.
 
 The benefit of Wireit's watch mode over the built-in watch modes of Node and other programs are:
 
@@ -1008,8 +1012,9 @@ Here are some things you might especially like about Wireit:
   services. Just add a single `uses:` line to your workflows.
 
 - **Watch any script**. Want to automatically re-run your build and tests
-  whenever you make a change? Type `npm test --watch`. Any script you've
-  configured using Wireit can be watched by typing `--watch` after it.
+  whenever a watched file changes? In a POSIX shell, type
+  `WIREIT_WATCH=true npm test`. See [Watch mode](#watch-mode) for PowerShell
+  instructions.
 
 - **Great for single packages and monorepos**. Wireit has no opinion about how
   your packages are arranged. It works great with single packages, because you
