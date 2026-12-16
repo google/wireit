@@ -1,6 +1,6 @@
 ## Developing
 
-Run `npm run install-extension` to build and install the extension in your local VSCode. If you run `npm run install-extension --watch` it will rebuild and reinstall on every change, though you'll need to run `Developer: Reload Window` in VSCode to pick up on the changes.
+Run `npm run install-extension` to build and install the extension in your local VSCode. In a POSIX shell, run `WIREIT_WATCH=true npm run install-extension` to rebuild and reinstall when watched files change. See [Watch mode](../README.md#watch-mode) for PowerShell instructions. Run `Developer: Reload Window` in VSCode to pick up on the changes.
 
 ## Publishing
 
