@@ -886,7 +886,7 @@ The following properties can be set inside `wireit.<script>` objects in
 | `env`                     | `Record<string, string \| object>` | `false`                 | [Environment variables](#environment-variables) to set when running this command, or that are external and affect the behavior. |
 | `env[i].external`         | `true \| undefined`                | `undefined`             | `true` if an [environment variable](#environment-variables) is set externally and affects the script's behavior.                |
 | `env[i].default`          | `string \| undefined`              | `undefined`             | Default value to use when an external [environment variable](#environment-variables) is not provided.                           |
-| `service`                 | `boolean`                          | `false`                 | [Whether this script is long-running, e.g. a server](#cleaning-output).                                                         |
+| `service`                 | `boolean \| object`                | `false`                 | [Whether this script is long-running, e.g. a server](#services).                                                                |
 | `packageLocks`            | `string[]`                         | `['package-lock.json']` | [Names of package lock files](#package-locks).                                                                                  |
 | `description`             | `string`                           | `undefined`             | A human-readable description of what this script does. Wireit does not use it.                                                  |
 
