@@ -8,6 +8,11 @@ Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+### Fixed
+
+- `service.readyWhen.lineMatches` now matches when a multi-byte UTF-8 character
+  is split between two chunks of the service's output.
+
 ### Changed
 
 - The fingerprint now additionally includes the `name`, `main`, `type`,
