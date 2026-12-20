@@ -6,8 +6,11 @@
 
 import {test} from 'node:test';
 import * as assert from 'node:assert';
+import {EventEmitter} from 'node:events';
 import {rigTest} from './util/rig-test.js';
 import {IS_WINDOWS} from '../util/windows.js';
+import {LineMonitor} from '../util/line-monitor.js';
+import type {ScriptChildProcess} from '../script-child-process.js';
 
 void test(
   'simple consumer and service with stdout',
@@ -1484,3 +1487,18 @@ void test(
     await exec.exit;
   }),
 );
+
+void test('readyWhen matches a character split between two chunks', async () => {
+  for (const stream of ['stdout', 'stderr'] as const) {
+    const child = {stdout: new EventEmitter(), stderr: new EventEmitter()};
+    const monitor = new LineMonitor(
+      child as unknown as ScriptChildProcess,
+      /準備完成/,
+    );
+    const bytes = Buffer.from('準備完成\n');
+    child[stream].emit('data', bytes.subarray(0, 1));
+    child[stream].emit('data', bytes.subarray(1));
+    monitor.abort();
+    assert.deepStrictEqual(await monitor.matched, {ok: true, value: undefined});
+  }
+});
