@@ -51,6 +51,7 @@
     "test:gc": "wireit",
     "test:glob": "wireit",
     "test:json-schema": "wireit",
+    "test:line-monitor": "wireit",
     "test:local-cache": "wireit",
     "test:metrics": "wireit",
     "test:optimize-mkdirs": "wireit",
@@ -105,6 +106,7 @@
         "test:ide",
         "test:gc",
         "test:json-schema",
+        "test:line-monitor",
         "test:local-cache",
         "test:metrics",
         "test:optimize-mkdirs",
@@ -347,6 +349,17 @@
       "files": [
         "schema.json"
       ],
+      "output": []
+    },
+    "test:line-monitor": {
+      "command": "node --test --test-reporter=dot lib/test/line-monitor.test.js",
+      "env": {
+        "NODE_OPTIONS": "--enable-source-maps"
+      },
+      "dependencies": [
+        "build"
+      ],
+      "files": [],
       "output": []
     },
     "test:metrics": {

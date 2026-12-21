@@ -64,7 +64,9 @@ export class LineMonitor {
         // we want to match the entire line the next time _check is called.
         end += line.length + 1;
       }
-      if (this.#pattern.test(line)) {
+      // Output from Windows programs ends lines with "\r\n", and a trailing
+      // "\r" would stop patterns that end with "$" from matching.
+      if (this.#pattern.test(line.replace(/\r$/, ''))) {
         this.#removeEventListeners();
         this.#matched.resolve({ok: true, value: undefined});
         break;
