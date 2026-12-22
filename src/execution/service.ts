@@ -826,6 +826,10 @@ export class ServiceScriptExecution extends BaseExecutionWithCommand<ServiceScri
       }
       case 'starting':
       case 'readying': {
+        if (this.#state.id === 'readying') {
+          this.#state.readyMonitor.abort();
+          this.#state.child.kill();
+        }
         this.#state = {
           id: 'failing',
           child: this.#state.child,

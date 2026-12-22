@@ -16,6 +16,12 @@ Versioning](https://semver.org/spec/v2.0.0.html).
   resolves the package. See
   [#1315](https://github.com/google/wireit/issues/1315).
 
+### Fixed
+
+- Fixed bug where Wireit could hang, or crash and leave a service running, when
+  a service's dependency exited before the service's `readyWhen` condition was
+  met.
+
 ## [0.15.0] - 2026-10-23
 
 ### Added

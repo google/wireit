@@ -1340,6 +1340,60 @@ void test(
 );
 
 void test(
+  'service shuts down when service dependency exits before it is ready',
+  // consumer
+  //    |
+  //    v
+  // service1
+  //    |
+  //    v
+  // service2
+  rigTest(async ({rig}) => {
+    const consumer = await rig.newCommand();
+    const service1 = await rig.newCommand();
+    const service2 = await rig.newCommand();
+    await rig.writeAtomic({
+      'package.json': {
+        scripts: {
+          consumer: 'wireit',
+          service1: 'wireit',
+          service2: 'wireit',
+        },
+        wireit: {
+          consumer: {
+            command: consumer.command,
+            dependencies: ['service1'],
+          },
+          service1: {
+            command: service1.command,
+            service: {
+              readyWhen: {
+                lineMatches: 'ready',
+              },
+            },
+            dependencies: ['service2'],
+          },
+          service2: {
+            command: service2.command,
+            service: true,
+          },
+        },
+      },
+    });
+
+    const wireit = rig.exec('npm run consumer');
+    const service2Inv = await service2.nextInvocation();
+    const service1Inv = await service1.nextInvocation();
+
+    service2Inv.exit(1);
+    await service1Inv.closed;
+
+    assert.equal((await wireit.exit).code, 1);
+    assert.equal(consumer.numInvocations, 0);
+  }),
+);
+
+void test(
   'service watch mode recovery from dependency failure',
   // service
   //    |
