@@ -39,6 +39,28 @@ const PATH_ENV_SUFFIX = (() => {
   return entries.slice(endOfNodeModuleBins).join(pathlib.delimiter);
 })();
 
+/**
+ * Quote an argument so a POSIX shell or Windows cmd.exe passes it to the
+ * child process as one literal argument, without interpreting it.
+ */
+export function quoteShellArg(arg: string): string {
+  if (IS_WINDOWS) {
+    // cmd.exe treats double quotes as the delimiter. Double internal quotes to
+    // pass them through. A percent sign starts environment variable expansion
+    // even inside quotes, so break out of the quotes around a caret-escaped
+    // percent sign. Double trailing backslashes so they do not escape the
+    // closing quote.
+    let escaped = arg.replace(/\\+$/, (match) => match + match);
+    escaped = escaped.replace(/"/g, '""');
+    escaped = escaped.replace(/%/g, '"^%"');
+    return `"${escaped}"`;
+  }
+
+  // POSIX shell: wrap in single quotes and replace each single quote with
+  // a quote that closes, escapes, and reopens the single-quoted string.
+  return `'${arg.replace(/'/g, `'\\''`)}'`;
+}
+
 export type ScriptChildProcessState =
   'starting' | 'started' | 'killing' | 'stopped';
 
@@ -86,7 +108,16 @@ export class ScriptChildProcess {
 
     // TODO(aomarks) Update npm_ environment variables to reflect the new
     // package.
-    this.#child = spawn(this.#script.command.value, this.#script.extraArgs, {
+    // Node's `shell: true` with an args array joins the args with spaces without
+    // quoting them, emits a deprecation warning on Node 24, and lets the shell
+    // interpret the extra args. Quote each arg and pass one command string so
+    // the shell forwards each extra arg literally.
+    const command = [
+      this.#script.command.value,
+      ...(this.#script.extraArgs ?? []).map(quoteShellArg),
+    ].join(' ');
+
+    this.#child = spawn(command, {
       cwd: this.#script.packageDir,
       // Conveniently, "shell:true" has the same shell-selection behavior as
       // "npm run", where on macOS and Linux it is "sh", and on Windows it is

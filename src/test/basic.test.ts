@@ -6,6 +6,11 @@
 
 import {test} from 'node:test';
 import * as assert from 'node:assert';
+import {spawnSync} from 'node:child_process';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as pathlib from 'node:path';
+import {quoteShellArg} from '../script-child-process.js';
 import {IS_WINDOWS} from '../util/windows.js';
 import {checkScriptOutput} from './util/check-script-output.js';
 import {NODE_MAJOR_VERSION} from './util/node-version.js';
@@ -1135,6 +1140,45 @@ for (const command of [
     }
   });
 }
+
+void test('quoteShellArg passes extra args literally through the shell', () => {
+  const dir = fs.mkdtempSync(pathlib.join(os.tmpdir(), 'wireit-quote-arg-'));
+  const script = pathlib.join(dir, 'print-args.js');
+  fs.writeFileSync(
+    script,
+    'console.log(JSON.stringify(process.argv.slice(2)));\n',
+  );
+
+  try {
+    const args = [
+      'two words',
+      'a"b',
+      "'single'",
+      '%WIREIT_ARG_PROBE%',
+      'a %WIREIT_ARG_PROBE% b',
+      'a&b',
+      'a|b',
+      'a;b',
+      'a*b',
+      '$HOME',
+      'C:\\dir with space\\',
+      '',
+    ];
+    const command = [process.execPath, script, ...args]
+      .map(quoteShellArg)
+      .join(' ');
+    const result = spawnSync(command, {
+      encoding: 'utf8',
+      shell: true,
+      env: {...process.env, WIREIT_ARG_PROBE: 'SECRET'},
+    });
+
+    assert.equal(result.status, 0);
+    assert.deepEqual(JSON.parse(result.stdout), args);
+  } finally {
+    fs.rmSync(dir, {recursive: true, force: true});
+  }
+});
 
 void test('cascade:false dependency does not inherit fingerprint', async () => {
   await using rig = await WireitTestRig.setup();
