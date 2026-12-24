@@ -14,7 +14,7 @@
     "build:ts": "wireit",
     "build:copy-schema": "wireit",
     "build:bundle": "wireit",
-    "watch": "npm run build watch",
+    "watch": "wireit",
     "install-extension": "wireit",
     "build:package": "wireit",
     "test:compile": "wireit"
@@ -28,6 +28,13 @@
         "build:ts",
         "build:package"
       ]
+    },
+    "watch": {
+      "command": "npm run build",
+      "service": true,
+      "env": {
+        "WIREIT_WATCH": "true"
+      }
     },
     "build:copy-schema": {
       "files": [
