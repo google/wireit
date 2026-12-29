@@ -275,33 +275,53 @@ void test(
   }),
 );
 
-void test(
-  'command is empty or blank',
-  rigTest(async ({rig}) => {
-    await rig.write({
-      'package.json': {
+for (const command of ['', ' ']) {
+  void test(
+    `command is empty or blank (${JSON.stringify(command)})`,
+    rigTest(async ({rig}) => {
+      const packageJson = {
         scripts: {
           a: 'wireit',
+          b: 'wireit',
         },
         wireit: {
           a: {
-            command: '',
+            command,
+            dependencies: ['b'],
+          },
+          b: {
+            command: `node -e "require('fs').writeFileSync('dependency-ran', 'yes')"`,
           },
         },
-      },
-    });
-    const result = rig.exec('npm run a');
-    const done = await result.exit;
-    assert.equal(done.code, 1);
-    checkScriptOutput(
-      done.stderr,
-      `
-❌ package.json:7:18 Expected this field to be nonempty
-          "command": ""
-                     ~~`,
-    );
-  }),
-);
+      };
+      await rig.write({'package.json': packageJson});
+      const done = await rig.exec('npm run a').exit;
+      assert.equal(done.code, 1);
+      checkScriptOutput(
+        done.stderr,
+        `
+❌ package.json:8:18 Expected a nonempty "command". For a script that only declares dependencies or files, omit "command".
+          "command": ${JSON.stringify(command)},
+                     ${'~'.repeat(JSON.stringify(command).length)}`,
+      );
+      assert.equal(await rig.exists('dependency-ran'), false);
+
+      // Omitting command, as the diagnostic suggests, runs the dependency.
+      await rig.write({
+        'package.json': {
+          ...packageJson,
+          wireit: {
+            ...packageJson.wireit,
+            a: {dependencies: ['b']},
+          },
+        },
+      });
+      const fixed = await rig.exec('npm run a').exit;
+      assert.equal(fixed.code, 0);
+      assert.equal(await rig.read('dependency-ran'), 'yes');
+    }),
+  );
+}
 
 void test(
   'files is not an array',

@@ -563,7 +563,11 @@ export class Analyzer {
     const commandAst = findNodeAtLocation(wireitConfig, ['command']) as
       undefined | JsonAstNode<string>;
     if (commandAst !== undefined) {
-      const result = failUnlessNonBlankString(commandAst, packageJson.jsonFile);
+      const result = failUnlessNonBlankString(
+        commandAst,
+        packageJson.jsonFile,
+        'Expected a nonempty "command". For a script that only declares dependencies or files, omit "command".',
+      );
       if (result.ok) {
         command = result.value;
       } else {
@@ -1862,14 +1866,17 @@ export class Analyzer {
 export function failUnlessNonBlankString(
   astNode: NamedAstNode,
   file: JsonFile,
+  blankMessage?: string,
 ): Result<NamedAstNode<string>, Failure>;
 export function failUnlessNonBlankString(
   astNode: JsonAstNode,
   file: JsonFile,
+  blankMessage?: string,
 ): Result<JsonAstNode<string>, Failure>;
 export function failUnlessNonBlankString(
   astNode: JsonAstNode,
   file: JsonFile,
+  blankMessage = `Expected this field to be nonempty`,
 ): Result<JsonAstNode<string>, Failure> {
   if (astNode.type !== 'string') {
     return {
@@ -1901,7 +1908,7 @@ export function failUnlessNonBlankString(
         script: {packageDir: pathlib.dirname(file.path)},
         diagnostic: {
           severity: 'error',
-          message: `Expected this field to be nonempty`,
+          message: blankMessage,
           location: {
             file,
             range: {
