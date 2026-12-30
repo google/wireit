@@ -7,10 +7,19 @@
 import * as pathlib from 'path';
 import {test} from 'node:test';
 import * as assert from 'node:assert';
-import {glob} from '../util/glob.js';
+import {getGlobGroups, glob} from '../util/glob.js';
 import {IS_WINDOWS} from '../util/windows.js';
 import {makeWatcher} from '../watcher.js';
 import {FilesystemTestRig} from './util/filesystem-test-rig.js';
+
+void test('each glob group inherits later exclusions only once', () => {
+  const groups = getGlobGroups(['a', '!x', 'b', '!y', 'c', '!z'], false);
+  assert.deepStrictEqual(groups, [
+    {include: ['c'], exclude: ['z']},
+    {include: ['b'], exclude: ['z', 'y']},
+    {include: ['a'], exclude: ['z', 'y', 'x']},
+  ]);
+});
 
 interface Symlink {
   /** Where the symlink file points to. */

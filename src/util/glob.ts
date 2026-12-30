@@ -60,31 +60,11 @@ interface GlobGroup {
   exclude: string[];
 }
 
-/**
- * Match glob patterns against the file system.
- *
- * - Input patterns must be / separated.
- * - Matches are returned with the OS-specific separator.
- * - Leading `/`s are interpreted as relative to the `cwd`, instead of the root
- *   of the filesystem.
- * - Dot (aka hidden) files are always matched.
- * - Empty or blank patterns throw.
- * - The order of "!exclusion" patterns matter (i.e. files can be "re-included"
- *   after exclusion).
- * - Results are always absolute.
- *
- * @param patterns The glob patterns to match. Must use forward-slash separator,
- * even on Windows.
- * @params opts See {@link GlobOptions}.
- */
-export async function glob(
+/** Expand patterns and group them for fast-glob. */
+export function getGlobGroups(
   patterns: string[],
-  opts: GlobOptions,
-): Promise<AbsoluteEntry[]> {
-  if (patterns.length === 0) {
-    return [];
-  }
-
+  expandDirectories: boolean,
+): GlobGroup[] {
   const expandedPatterns = []; // New array so we don't mutate input patterns array.
   for (const pattern of patterns) {
     // We need to expand `{foo,bar}` style brace patterns ourselves so that we
@@ -94,7 +74,7 @@ export async function glob(
     const allExpanded = pattern === '' ? [''] : braces(pattern);
     for (const expanded of allExpanded) {
       expandedPatterns.push(expanded);
-      if (opts.expandDirectories) {
+      if (expandDirectories) {
         // Also include a recursive-children version of every pattern, in case
         // the pattern refers to a directory. This gives us behavior similar to
         // the npm package.json "files" array, where matching a directory
@@ -164,13 +144,10 @@ export async function glob(
         //   !foo/bar/** <-- we are here
         //   foo/bar/baz <-- this is the previous one
         //   !foo/qux
-        currentGroup = {include: [], exclude: []};
-        for (const previousGroup of groups) {
-          // Also include all exclusions we've accumulated so far into the new
-          // group (since we're iterating backwards, these are the exclusions
-          // that come after it).
-          currentGroup.exclude.push(...previousGroup.exclude);
-        }
+        // The current group already contains every later exclusion.
+        // Copying from all groups would duplicate inherited exclusions
+        // at each boundary, growing the ignore lists exponentially.
+        currentGroup = {include: [], exclude: [...currentGroup.exclude]};
         groups.push(currentGroup);
       }
       currentGroup.exclude.push(
@@ -194,6 +171,35 @@ export async function glob(
     prevWasInclusive = !isExclusive;
   }
 
+  return groups;
+}
+
+/**
+ * Match glob patterns against the file system.
+ *
+ * - Input patterns must be / separated.
+ * - Matches are returned with the OS-specific separator.
+ * - Leading `/`s are interpreted as relative to the `cwd`, instead of the root
+ *   of the filesystem.
+ * - Dot (aka hidden) files are always matched.
+ * - Empty or blank patterns throw.
+ * - The order of "!exclusion" patterns matter (i.e. files can be "re-included"
+ *   after exclusion).
+ * - Results are always absolute.
+ *
+ * @param patterns The glob patterns to match. Must use forward-slash separator,
+ * even on Windows.
+ * @params opts See {@link GlobOptions}.
+ */
+export async function glob(
+  patterns: string[],
+  opts: GlobOptions,
+): Promise<AbsoluteEntry[]> {
+  if (patterns.length === 0) {
+    return [];
+  }
+
+  const groups = getGlobGroups(patterns, opts.expandDirectories);
   // Pass each group to fast-glob to match in parallel, and combine into a
   // single set.
   const combinedMap = new Map<string, Entry>();
