@@ -45,6 +45,12 @@ export function chokidarWatchWithGlobs(
   options?: Omit<ChokidarOptions, 'ignored'> & {ignored?: never},
 ): ChokidarFSWatcher {
   const resolvedCwd = pathlib.resolve(options?.cwd ?? '.');
+  const cwdRoot = pathlib.parse(resolvedCwd).root;
+  const rootFwd = toForwardSlashes(cwdRoot).replace(/\/$/, '');
+  // Escape exactly the characters that glob-parent unescapes in watch paths.
+  const escapedCwd = toForwardSlashes(
+    resolvedCwd.slice(cwdRoot.length),
+  ).replace(/[!*?|[\](){}]/g, '\\$&');
   const staticWatchPaths = new Set<string>();
   const rules: {
     ignore: boolean;
@@ -58,28 +64,37 @@ export function chokidarWatchWithGlobs(
     // (path.join treats '/bar' as a segment, correctly giving cwd/bar).
     // Guard: if the path already has a drive-letter root (e.g. 'D:\...'),
     // use it directly — path.join would incorrectly double the drive letter.
-    const absolute =
-      pathlib.parse(raw).root.length > 1
-        ? pathlib.resolve(raw)
-        : pathlib.resolve(pathlib.join(resolvedCwd, raw));
+    const hasOwnRoot = pathlib.parse(raw).root.length > 1;
+    const absolute = hasOwnRoot
+      ? pathlib.resolve(raw)
+      : pathlib.resolve(pathlib.join(resolvedCwd, raw));
     // Normalize to forward slashes for comparison with chokidar's paths.
     // Chokidar 4 normalizes all paths to forward slashes internally.
     const absoluteFwd = toForwardSlashes(absolute);
-    const isGlob = picomatch.scan(absoluteFwd).isGlob;
+    // Use POSIX operations so Win32 path separators cannot consume glob escapes.
+    const relativeGlob = `./${raw}`;
+    const absoluteGlob = hasOwnRoot
+      ? absoluteFwd
+      : rootFwd + pathlib.posix.resolve('/', escapedCwd, relativeGlob);
+    // Scan the pattern without the cwd. An escaped brace can hide later glob
+    // characters from picomatch's scanner.
+    const isGlob = picomatch.scan(
+      hasOwnRoot ? absoluteGlob : pathlib.posix.resolve('/', relativeGlob),
+    ).isGlob;
 
     if (isNegated) {
       rules.push({
         ignore: true,
         test: isGlob
-          ? picomatch(absoluteFwd, {dot: true})
+          ? picomatch(absoluteGlob, {dot: true})
           : (p) => {
               const pFwd = toForwardSlashes(p);
               return pFwd === absoluteFwd || pFwd.startsWith(absoluteFwd + '/');
             },
       });
     } else if (isGlob) {
-      staticWatchPaths.add(globParent(absoluteFwd));
-      rules.push({ignore: false, test: picomatch(absoluteFwd, {dot: true})});
+      staticWatchPaths.add(globParent(absoluteGlob));
+      rules.push({ignore: false, test: picomatch(absoluteGlob, {dot: true})});
     } else {
       staticWatchPaths.add(absoluteFwd);
       rules.push({

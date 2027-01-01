@@ -16,6 +16,12 @@ Versioning](https://semver.org/spec/v2.0.0.html).
   resolves the package. See
   [#1315](https://github.com/google/wireit/issues/1315).
 
+### Fixed
+
+- Watch mode now notices changes to files matched by glob patterns when the path
+  of the package contains special glob characters, such as
+  `/Dropbox (Personal)/`.
+
 ## [0.15.0] - 2026-10-23
 
 ### Added

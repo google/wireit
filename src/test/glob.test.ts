@@ -119,7 +119,7 @@ async function setup(): Promise<
         );
         const watcher = fsWatcher.watcher;
         watcher.on('add', (path) => {
-          actual.push(rig.resolve(path));
+          actual.push(pathlib.resolve(rig.resolve(cwd), path));
         });
         await new Promise<void>((resolve) =>
           watcher.on('ready', () => {
@@ -895,6 +895,67 @@ for (const mode of ['once', 'watch'] as const) {
         files: ['foo', 'subdir/'],
         patterns: ['../foo'],
         expected: ['foo'],
+      });
+    });
+  }
+
+  for (const cwd of ['foo (bar)', 'foo {bar}', 'foo [bar]']) {
+    void test(`[${mode}] special glob characters in cwd are literal: ${cwd}`, async () => {
+      await using ctx = await setup();
+      await ctx.check({
+        mode,
+        cwd,
+        files: [`${cwd}/src/a.js`, `${cwd}/src/b.js`, `${cwd}/src/c.txt`],
+        patterns: ['src/**/*.js', '!src/b*'],
+        expected: [`${cwd}/src/a.js`],
+      });
+    });
+
+    void test(`[${mode}] special glob characters in parent of cwd are literal: ${cwd}`, async () => {
+      await using ctx = await setup();
+      await ctx.check({
+        mode,
+        cwd: `${cwd}/pkg`,
+        files: [`${cwd}/lib/a.js`, `${cwd}/pkg/b.js`, `${cwd}/pkg/c.txt`],
+        patterns: ['../**/*.js'],
+        expected: [`${cwd}/lib/a.js`, `${cwd}/pkg/b.js`],
+      });
+    });
+  }
+
+  if (mode === 'watch') {
+    for (const cwd of ['a{b,c}', 'a+(b)', 'a@(b)', 'a(', 'a{']) {
+      void test(`[watch] finds glob matches in ${cwd}`, async () => {
+        await using ctx = await setup();
+        await ctx.check({
+          mode,
+          cwd,
+          files: [`${cwd}/src/a.js`, `${cwd}/src/b.txt`],
+          patterns: ['src/*.js'],
+          expected: [`${cwd}/src/a.js`],
+        });
+      });
+    }
+
+    void test('[watch] matches a sibling via a glob in a special directory', async () => {
+      await using ctx = await setup();
+      await ctx.check({
+        mode,
+        cwd: 'a(b)/a[b]',
+        files: ['a(b)/a[b]/package.json', 'a(b)/ab/src/a.js'],
+        patterns: ['../a[b]/src/*.js'],
+        expected: ['a(b)/ab/src/a.js'],
+      });
+    });
+
+    void test('[watch] includes and excludes paths with escaped brackets', async () => {
+      await using ctx = await setup();
+      await ctx.check({
+        mode,
+        cwd: 'pkg',
+        files: ['pkg/[bar]/a.js', 'pkg/plain/keep.js', 'pkg/plain/[skip]/b.js'],
+        patterns: ['\\[bar\\]/*.js', 'plain/**/*.js', '!plain/\\[skip\\]/*.js'],
+        expected: ['pkg/[bar]/a.js', 'pkg/plain/keep.js'],
       });
     });
   }
